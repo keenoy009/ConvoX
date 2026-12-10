@@ -1,7 +1,7 @@
 import { useContext, useState } from 'react'
 import assets from '../assets/assets'
 import { useNavigate } from 'react-router-dom'
-import { AuthContext, ChatContext } from '../../context/contexts'
+import { AuthContext, ChatContext } from '../context/contexts'
 
 const SideBar = () => {
 

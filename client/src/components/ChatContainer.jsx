@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useContext } from 'react'
 import assets from '../assets/assets'
 import { formatMessageTime } from '../lib/utils'
-import { AuthContext, ChatContext } from '../../context/contexts'
+import { AuthContext, ChatContext } from '../context/contexts'
 import { readImage } from '../lib/readImage'
 import toast from "react-hot-toast";
 

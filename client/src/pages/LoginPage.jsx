@@ -1,6 +1,6 @@
 import { useState, useContext } from "react";
 import assets from "../assets/assets";
-import { AuthContext } from "../../context/contexts";
+import { AuthContext } from "../context/contexts";
 
 
 const LoginPage = () => {

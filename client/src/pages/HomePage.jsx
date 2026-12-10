@@ -2,7 +2,7 @@ import { useContext, useState } from 'react'
 import ChatContainer from '../components/ChatContainer'
 import SideBar from '../components/SideBar'
 import RightSidebar from '../components/RightSidebar'
-import { ChatContext } from '../../context/contexts'
+import { ChatContext } from '../context/contexts'
 
 const HomePage = () => {
 

@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react'
 import assets from '../assets/assets'
-import { AuthContext, ChatContext } from '../../context/contexts'
+import { AuthContext, ChatContext } from '../context/contexts'
 
 const RightSidebar = ({ mobileOpen, onClose }) => {
 

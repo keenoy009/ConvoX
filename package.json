@@ -8,5 +8,9 @@
     "start": "npm --prefix server run local",
     "prestart:configured": "npm run build",
     "start:configured": "npm --prefix server start"
+  },
+  "description": "Real-time one-to-one chat with React, Express, Socket.IO and MongoDB.",
+  "engines": {
+    "node": ">=22.13.0 <25"
   }
 }

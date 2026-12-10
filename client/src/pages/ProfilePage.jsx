@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { readImage } from '../lib/readImage'
 import assets from '../assets/assets'
-import { AuthContext } from '../../context/contexts'
+import { AuthContext } from '../context/contexts'
 
 const ProfilePage = () => {
 

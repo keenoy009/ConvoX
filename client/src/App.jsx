@@ -4,8 +4,8 @@ import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import ProfilePage from './pages/ProfilePage'
 import { Toaster } from 'react-hot-toast'
-import { AuthContext } from '../context/contexts'
-import { ChatProvider } from '../context/ChatContext'
+import { AuthContext } from './context/contexts'
+import { ChatProvider } from './context/ChatContext'
 
 export default function App() {
   const { authUser, loading } = useContext(AuthContext)
