@@ -6,13 +6,13 @@
 
 **Real-time one-to-one chat built with React, Express, Socket.IO and MongoDB.**
 
-[![Live demo](https://img.shields.io/badge/demo-live-7c3aed?logo=render&logoColor=white)](https://convox.onrender.com)
+[![Live demo](https://img.shields.io/badge/demo-live-7c3aed?logo=render&logoColor=white)](https://convox-g5dt.onrender.com)
 [![CI](https://github.com/keenoy009/ConvoX/actions/workflows/ci.yml/badge.svg)](https://github.com/keenoy009/ConvoX/actions/workflows/ci.yml)
 ![Node.js](https://img.shields.io/badge/node-24-339933?logo=nodedotjs&logoColor=white)
 ![React](https://img.shields.io/badge/react-19-61dafb?logo=react&logoColor=black)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[**Live demo**](https://convox.onrender.com) · [Deployment guide](docs/deployment.md) · [Report a bug](https://github.com/keenoy009/ConvoX/issues)
+[**Live demo**](https://convox-g5dt.onrender.com) · [Deployment guide](docs/deployment.md) · [Report a bug](https://github.com/keenoy009/ConvoX/issues)
 
 </div>
 
