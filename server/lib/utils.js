@@ -1,7 +1,6 @@
 import jwt from "jsonwebtoken";
 
-// Function to generate a token for a user
-export const generateToken = (userId) => {
-    const token = jwt.sign({ userId }, process.env.JWT_SECRET);
-    return token;
+// Sessions last a week; the client signs out on the next 401.
+export function generateToken(userId) {
+    return jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: "7d" });
 }

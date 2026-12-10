@@ -1,7 +1,5 @@
-
 # Dependencies
 node_modules/
-**/node_modules/
 
 # Environment variables and secrets
 .env
@@ -12,4 +10,14 @@ node_modules/
 dist/
 build/
 coverage/
+
+# Local MongoDB data, uploads and session key (npm start)
 /server/.local/
+
+# Logs and OS / editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

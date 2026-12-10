@@ -1,9 +1,12 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
 services:
   - type: web
     name: convox
     runtime: node
     plan: free
+    region: singapore
     branch: main
+    autoDeployTrigger: commit
     buildCommand: npm ci --prefix client --include=dev && npm ci --prefix server --omit=dev && npm run build
     startCommand: npm --prefix server start
     healthCheckPath: /api/status
@@ -16,5 +19,6 @@ services:
         value: 0.0.0.0
       - key: JWT_SECRET
         generateValue: true
+      # Your MongoDB Atlas connection string. Set it in the Render dashboard; it is never committed.
       - key: MONGODB_URI
         sync: false

@@ -1,15 +1,38 @@
 {
   "name": "convox",
+  "version": "1.0.0",
   "private": true,
+  "description": "Real-time one-to-one chat with React, Express, Socket.IO and MongoDB.",
+  "homepage": "https://github.com/keenoy009/ConvoX#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/keenoy009/ConvoX.git"
+  },
+  "bugs": {
+    "url": "https://github.com/keenoy009/ConvoX/issues"
+  },
+  "author": "Keenoy Monteiro (https://github.com/keenoy009)",
+  "license": "MIT",
+  "keywords": [
+    "chat",
+    "real-time",
+    "socket.io",
+    "react",
+    "express",
+    "mongodb",
+    "mern",
+    "websocket"
+  ],
   "scripts": {
     "setup": "npm ci --prefix client && npm ci --prefix server",
     "build": "npm --prefix client run build -- --mode standalone",
     "prestart": "npm run build",
     "start": "npm --prefix server run local",
     "prestart:configured": "npm run build",
-    "start:configured": "npm --prefix server start"
+    "start:configured": "npm --prefix server start",
+    "lint": "npm --prefix client run lint",
+    "test": "npm --prefix server test"
   },
-  "description": "Real-time one-to-one chat with React, Express, Socket.IO and MongoDB.",
   "engines": {
     "node": ">=22.13.0 <25"
   }
