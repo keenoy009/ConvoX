@@ -30,7 +30,6 @@ ConvoX is a full-stack real-time chat application built using the MERN stack. It
 - npm
 - Vercel
 
-> Keep only the technologies and features that are actually implemented in your version of ConvoX.
 
 ## Project Structure
 
@@ -55,85 +54,30 @@ LIVE_CHAT_APP/
 
 ## Getting Started
 
-### Prerequisites
+Use Node.js 22.13 or newer (Node.js 24 is tested) and npm. From the project root, run the setup command once, then start the app.
 
-Install the following before running the application:
+~~~sh
+npm run setup
+npm start
+~~~
 
-- Node.js
-- npm
-- Git
+Open http://localhost:5000. Create an account, then use a private browser window to create a second one. Select the other account in the sidebar to chat.
 
-### 1. Clone the repository
+### Local data
 
-```bash
-git clone https://github.com/keenoy009/ConvoX.git
-cd ConvoX
-```
+The default start command builds the client and serves it with the API and Socket.IO on the same port. It starts a private MongoDB process on loopback. On the first launch it downloads the MongoDB binary (about 882 MB on Windows). Later launches reuse the cached binary. Accounts, messages, uploaded images and the local session key persist in the ignored server/.local folder. This local database starts empty and is separate from any configured cloud database. Use Ctrl+C to stop.
 
-### 2. Install frontend dependencies
+### Use an existing MongoDB database
 
-```bash
-cd client
-npm install
-```
+Set MONGODB_URI and JWT_SECRET in server/.env. For image uploads, also set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET. Set PORT to change the default port of 5000. Then run:
 
-### 3. Install backend dependencies
+~~~sh
+npm run start:configured
+~~~
 
-Open another terminal from the project root:
+For frontend hot reload, start the API with npm --prefix server start (configured database) or npm --prefix server run local (local database). In another terminal run npm --prefix client run dev. Set VITE_BACKEND_URL in client/.env when using a separate API host or a custom API port.
 
-```bash
-cd server
-npm install
-```
-
-### 4. Configure environment variables
-
-Create a `.env` file in the appropriate application directory or directories.
-
-Add the environment variables required by your implementation. For example:
-
-```env
-PORT=5000
-```
-
-Add any required authentication secrets, database connection strings, or frontend API URLs using the exact variable names expected by your code.
-
-**Never commit real credentials or `.env` files to GitHub.**
-
-### 5. Run the application
-
-Start the backend using the script defined in `server/package.json`. For example, if the script is named `dev`:
-
-```bash
-cd server
-npm run dev
-```
-
-Start the frontend in a separate terminal:
-
-```bash
-cd client
-npm run dev
-```
-
-Open the local URL printed by Vite in your terminal.
-
-> The commands above assume your `package.json` files contain the relevant scripts. Check those files if your scripts use different names.
-
-## Deployment
-
-Try the live application here:
-
-https://convo-x-phi.vercel.app/
-
-The frontend is deployed on Vercel. The backend must also be hosted and configured correctly for real-time messaging to work in production.
-
-## Future Improvements
-
-- Add automated tests for authentication and messaging.
-- Improve error handling and connection recovery.
-- Add message history, pagination, and delivery status if not already implemented.
-- Improve security, input validation, and deployment monitoring.
+For a hosted deployment, run the configured backend on a persistent Node.js host that supports Socket.IO connections. The client can use the same host or a separate static host with VITE_BACKEND_URL set at build time.
 
 ## Author
 

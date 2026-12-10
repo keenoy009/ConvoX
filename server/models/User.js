@@ -5,9 +5,10 @@ const userSchema = new mongoose.Schema({
     fullName: { type: String, required: true },
     password: { type: String, required: true, minlength: 6 },
     profilePic: { type: String, default: "" },
-    bio: { type: String },
-}, { timestamps: true });
+    bio: String,
+}, {
+    timestamps: true,
+    toJSON: { transform(doc, value) { delete value.password; return value; } },
+});
 
-const User = mongoose.model("User", userSchema);
-
-export default User;
+export default mongoose.model("User", userSchema);

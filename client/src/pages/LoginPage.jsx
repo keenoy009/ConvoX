@@ -1,7 +1,6 @@
-import React, { useState, useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useContext } from "react";
 import assets from "../assets/assets";
-import { AuthContext } from "../../context/AuthContext";
+import { AuthContext } from "../../context/contexts";
 
 
 const LoginPage = () => {
@@ -12,8 +11,8 @@ const LoginPage = () => {
   const [bio, setBio] = useState("");
   const [isDataSubmitted, setIsDataSubmitted] = useState(false);
 
-  const { login } = useContext(AuthContext) || {};
-  const navigate = useNavigate();
+  const { login } = useContext(AuthContext);
+  const [submitting, setSubmitting] = useState(false);
 
   const onSubmitHandler = async (event) => {
     event.preventDefault();
@@ -24,23 +23,13 @@ const LoginPage = () => {
       return;
     }
 
-    let success = false;
-
+    if (submitting) return;
+    setSubmitting(true);
     try {
-      if (currState === "Login") {
-        success = await login?.("login", { email, password });
-      } else {
-        success = await login?.("signup", {
-          fullName,
-          email,
-          password,
-          bio,
-        });
-      }
-
-      if (success) navigate("/");
-    } catch (err) {
-      console.error(err);
+      if (currState === "Login") await login("login", { email, password });
+      else await login("signup", { fullName, email, password, bio });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -89,6 +78,7 @@ const LoginPage = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               type="password"
+              minLength={currState === "Sign up" ? 6 : undefined}
               placeholder="Password"
               required
             />
@@ -105,7 +95,8 @@ const LoginPage = () => {
           />
         )}
 
-        <button className="bg-gradient-to-r from-purple-400 to-violet-600 text-white p-2 rounded hover:scale-105 transition">
+        {isDataSubmitted && <button type="button" onClick={() => setIsDataSubmitted(false)}>Back</button>}
+        <button disabled={submitting} className="bg-gradient-to-r from-purple-400 to-violet-600 text-white p-2 rounded hover:scale-105 transition">
           {currState === "Sign up"
             ? isDataSubmitted
               ? "Submit"

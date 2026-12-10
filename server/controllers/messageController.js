@@ -1,170 +1,78 @@
+import mongoose from "mongoose";
 import Message from "../models/Message.js";
 import User from "../models/User.js";
-import cloudinary from "../lib/cloudinary.js";
-import { io, userSocketMap } from "../server.js";
+import { storeImage } from "../lib/cloudinary.js";
 
-// Get all users except the logged in user
-export const getUsersForSidebar = async (req, res) => {
-  try {
-    const userId = req.user._id;
+function conversation(a, b) {
+    return { $or: [{ senderId: a, receiverId: b }, { senderId: b, receiverId: a }] };
+}
 
-    const filteredUsers = await User.find({ _id: { $ne: userId } }).select("-password");
+export async function getUsersForSidebar(req, res) {
+    const me = req.user._id;
+    const [users, counts] = await Promise.all([
+        User.find({ _id: { $ne: me } }).select("-password"),
+        Message.aggregate([
+            { $match: { receiverId: me, seen: false } },
+            { $group: { _id: "$senderId", count: { $sum: 1 } } },
+        ]),
+    ]);
+    const unseenMessages = Object.fromEntries(counts.map(({ _id, count }) => [String(_id), count]));
+    res.json({ success: true, users, unseenMessages });
+}
 
-    const unseenMessages = {};
-    const promises = filteredUsers.map(async (user) => {
-      const count = await Message.countDocuments({
-        senderId: user._id,
-        receiverId: userId,
-        seen: false,
-      });
-
-      if (count > 0) unseenMessages[user._id] = count;
-    });
-
-    await Promise.all(promises);
-
-    res.json({ success: true, users: filteredUsers, unseenMessages });
-  } catch (error) {
-    console.log(error.message);
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// Get all messages for selected user
-export const getMessages = async (req, res) => {
-  try {
-    const { id: selectedUserId } = req.params;
-    const myId = req.user._id;
-
-    const messages = await Message.find({
-      $or: [
-        { senderId: myId, receiverId: selectedUserId },
-        { senderId: selectedUserId, receiverId: myId },
-      ],
-    }).sort({ createdAt: 1 });
-
-    // mark as seen
-    await Message.updateMany(
-      { senderId: selectedUserId, receiverId: myId },
-      { seen: true }
-    );
-
+export async function getMessages(req, res) {
+    const me = req.user._id;
+    const peer = req.params.id;
+    const messages = await Message.find(conversation(me, peer)).sort({ createdAt: 1, _id: 1 }).lean();
+    const unread = messages.filter(message => !message.seen && message.receiverId.equals(me));
+    if (unread.length) {
+        await Message.updateMany({ _id: { $in: unread.map(message => message._id) } }, { seen: true });
+        for (const message of unread) message.seen = true;
+        req.app.get("io").to(String(me)).emit("usersChanged");
+    }
     res.json({ success: true, messages });
-  } catch (error) {
-    console.log(error.message);
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
+}
 
-// Mark single message as seen
-export const markMessageAsSeen = async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    await Message.findByIdAndUpdate(id, { seen: true });
-
+export async function markMessageAsSeen(req, res) {
+    const result = await Message.updateOne({ _id: req.params.id, receiverId: req.user._id }, { seen: true });
+    if (!result.matchedCount) return res.status(404).json({ success: false, message: "Message not found." });
+    req.app.get("io").to(String(req.user._id)).emit("usersChanged");
     res.json({ success: true });
-  } catch (error) {
-    console.log(error.message);
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
+}
 
-// Send message
-export const sendMessage = async (req, res) => {
-  try {
-    const { text, image } = req.body;
+export async function sendMessage(req, res) {
+    const { text, image } = req.body || {};
+    const body = typeof text === "string" ? text.trim() : "";
+    if (!body && !image) return res.status(400).json({ success: false, message: "Enter a message or choose an image." });
     const receiverId = req.params.id;
     const senderId = req.user._id;
-
-    let imageUrl;
-
-    if (image) {
-      const uploadResponse = await cloudinary.uploader.upload(image);
-      imageUrl = uploadResponse.secure_url;
+    if (senderId.equals(receiverId) || !await User.exists({ _id: receiverId })) {
+        return res.status(404).json({ success: false, message: "Recipient not found." });
     }
-
     const newMessage = await Message.create({
-      senderId,
-      receiverId,
-      text,
-      image: imageUrl,
+        senderId, receiverId, text: body || undefined, image: image ? await storeImage(image) : undefined,
     });
+    req.app.get("io").to(String(senderId)).to(receiverId).emit("newMessage", newMessage);
+    res.status(201).json({ success: true, newMessage });
+}
 
-    // 🔥 FIX: support multiple sockets per user
-    const receiverSockets = userSocketMap[receiverId];
-    if (receiverSockets && receiverSockets.length > 0) {
-      receiverSockets.forEach((socketId) => {
-        io.to(socketId).emit("newMessage", newMessage);
-      });
-    }
+export async function deleteMessage(req, res) {
+    const message = await Message.findOneAndDelete({ _id: req.params.id, senderId: req.user._id });
+    if (!message) return res.status(404).json({ success: false, message: "Message not found or not yours to delete." });
+    const { senderId, receiverId } = message;
+    req.app.get("io").to(String(senderId)).to(String(receiverId)).emit("conversationChanged", { senderId, receiverId });
+    res.json({ success: true, message: "Message deleted" });
+}
 
-    res.json({ success: true, newMessage });
-  } catch (error) {
-    console.log(error.message);
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
+export async function deleteChat(req, res) {
+    const senderId = req.user._id;
+    const receiverId = req.params.id;
+    await Message.deleteMany(conversation(senderId, receiverId));
+    req.app.get("io").to(String(senderId)).to(receiverId).emit("conversationChanged", { senderId, receiverId });
+    res.json({ success: true, message: "Chat deleted" });
+}
 
-// 🔥 DELETE SINGLE MESSAGE (only sender allowed)
-export const deleteMessage = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const userId = req.user._id;
-
-    const message = await Message.findById(id);
-
-    if (!message) {
-      return res.status(404).json({
-        success: false,
-        message: "Message not found",
-      });
-    }
-
-    if (message.senderId.toString() !== userId.toString()) {
-      return res.status(403).json({
-        success: false,
-        message: "You can delete only your own messages",
-      });
-    }
-
-    await Message.findByIdAndDelete(id);
-
-    res.json({
-      success: true,
-      message: "Message deleted",
-    });
-  } catch (error) {
-    console.log(error.message);
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
-};
-
-// 🔥 DELETE FULL CHAT
-export const deleteChat = async (req, res) => {
-  try {
-    const { id: otherUserId } = req.params;
-    const myId = req.user._id;
-
-    await Message.deleteMany({
-      $or: [
-        { senderId: myId, receiverId: otherUserId },
-        { senderId: otherUserId, receiverId: myId },
-      ],
-    });
-
-    res.json({
-      success: true,
-      message: "Chat deleted",
-    });
-  } catch (error) {
-    console.log(error.message);
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
-};
+export function validateId(req, res, next, id) {
+    if (!mongoose.isObjectIdOrHexString(id)) return res.status(400).json({ success: false, message: "Invalid ID." });
+    next();
+}

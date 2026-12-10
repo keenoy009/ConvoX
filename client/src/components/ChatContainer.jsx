@@ -1,18 +1,17 @@
-import React, { useEffect, useRef, useState, useContext } from 'react'
+import { useEffect, useRef, useState, useContext } from 'react'
 import assets from '../assets/assets'
 import { formatMessageTime } from '../lib/utils'
-import { ChatContext } from '../../context/ChatContext'
-import { AuthContext } from '../../context/AuthContext'
+import { AuthContext, ChatContext } from '../../context/contexts'
+import { readImage } from '../lib/readImage'
 import toast from "react-hot-toast";
 
-const ChatContainer = () => {
+const ChatContainer = ({ onShowDetails }) => {
 
   const { 
     messages, 
     selectedUser, 
     setSelectedUser, 
     sendMessage, 
-    getMessages,
     deleteMessage
   } = useContext(ChatContext)
 
@@ -21,42 +20,31 @@ const ChatContainer = () => {
   const scrollEnd = useRef()
   const [input, setInput] = useState('')
 
-  const handleSendMessage = async (e) => {
-    e.preventDefault()
-    if (input.trim() === "") return
-    await sendMessage({ text: input.trim() })
-    setInput("")
+  const [sending, setSending] = useState(false)
+  async function handleSendMessage(event) {
+    event.preventDefault()
+    if (!input.trim() || sending) return
+    setSending(true)
+    try {
+      if (await sendMessage({ text: input.trim() })) setInput(current => current === input ? "" : current)
+    } finally { setSending(false) }
   }
 
-  const handleSendImage = async (e) => {
-    const file = e.target.files[0]
-
-    if (!file || !file.type.startsWith("image/")) {
-      toast.error("Select an image file")
-      return
-    }
-
-    const reader = new FileReader()
-
-    reader.onloadend = async () => {
-      await sendMessage({ image: reader.result })
-      e.target.value = ""
-    }
-
-    reader.readAsDataURL(file)
+  async function handleSendImage(event) {
+    const file = event.target.files[0]
+    event.target.value = ""
+    if (!file || sending) return
+    setSending(true)
+    try { await sendMessage({ image: await readImage(file) }) }
+    catch (error) { toast.error(error.message) }
+    finally { setSending(false) }
   }
-
-  useEffect(() => {
-    if (selectedUser) {
-      getMessages(selectedUser._id)
-    }
-  }, [selectedUser])
 
   useEffect(() => {
     scrollEnd.current?.scrollIntoView({ behavior: "smooth" })
   }, [messages])
 
-  if (!selectedUser) return null
+  if (!selectedUser) return <div className="hidden md:grid place-items-center text-white/80">Select a contact to start chatting.</div>
 
   return (
     <div className='h-full overflow-hidden relative backdrop-blur-lg'>
@@ -76,11 +64,10 @@ const ChatContainer = () => {
           )}
         </p>
 
-        <img
-          onClick={() => setSelectedUser(null)}
-          src={assets.arrow_icon}
-          className='md:hidden w-7 cursor-pointer'
-        />
+        <button type="button" onClick={onShowDetails} className="md:hidden text-sm text-white">Details</button>
+        <button type="button" aria-label="Back to contacts" onClick={() => setSelectedUser(null)} className="md:hidden">
+          <img src={assets.arrow_icon} alt="" className="w-7" />
+        </button>
       </div>
 
       {/* Messages */}
@@ -114,8 +101,9 @@ const ChatContainer = () => {
                   {/* 🗑 DELETE BUTTON */}
                   {isMe && (
                     <button
+                      aria-label="Delete message"
                       onClick={() => deleteMessage(msg._id)} // ❌ removed confirm
-                      className="hidden group-hover:flex items-center justify-center absolute -top-2 right-0 text-xs w-5 h-5 rounded-full bg-red-500 text-white"
+                      className="flex md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 items-center justify-center absolute -top-2 right-0 text-xs w-5 h-5 rounded-full bg-red-500 text-white"
                     >
                       ×
                     </button>
@@ -154,13 +142,12 @@ const ChatContainer = () => {
       </div>
 
       {/* Input */}
-      <div className='absolute bottom-0 left-0 right-0 flex items-center gap-3 p-3'>
+      <form onSubmit={handleSendMessage} className='absolute bottom-0 left-0 right-0 flex items-center gap-3 p-3'>
         <div className='flex-1 flex items-center bg-gray-100/12 px-3 rounded-full'>
 
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" ? handleSendMessage(e) : null}
             type="text"
             placeholder="Send a message"
             className='flex-1 text-sm p-3 outline-none text-white bg-transparent'
@@ -169,6 +156,8 @@ const ChatContainer = () => {
           <input
             type="file"
             id='image'
+            accept='image/png,image/jpeg,image/gif,image/webp'
+            disabled={sending}
             hidden
             onChange={handleSendImage}
           />
@@ -179,12 +168,10 @@ const ChatContainer = () => {
 
         </div>
 
-        <img
-          onClick={handleSendMessage}
-          src={assets.send_button}
-          className="w-7 cursor-pointer"
-        />
-      </div>
+        <button type="submit" aria-label="Send message" disabled={sending}>
+          <img src={assets.send_button} alt="" className="w-7 cursor-pointer" />
+        </button>
+      </form>
 
     </div>
   )

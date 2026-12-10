@@ -1,12 +1,13 @@
-import React, { useContext } from 'react'
+import { useContext, useState } from 'react'
 import ChatContainer from '../components/ChatContainer'
 import SideBar from '../components/SideBar'
 import RightSidebar from '../components/RightSidebar'
-import { ChatContext } from '../../context/ChatContext'
+import { ChatContext } from '../../context/contexts'
 
 const HomePage = () => {
 
   const { selectedUser } = useContext(ChatContext)
+  const [detailsFor, setDetailsFor] = useState(null)
 
   return (
     <div className='border w-full h-screen sm:px-[5%] sm:py-[3%] max-w-7xl mx-auto'>
@@ -24,10 +25,10 @@ const HomePage = () => {
         <SideBar />
 
         {/* CENTER */}
-        <ChatContainer />
+        <ChatContainer key={selectedUser?._id} onShowDetails={() => setDetailsFor(selectedUser._id)} />
 
         {/* RIGHT — ONLY SHOW WHEN USER IS SELECTED */}
-        {selectedUser && <RightSidebar />}
+        {selectedUser && <RightSidebar key={selectedUser._id} mobileOpen={detailsFor === selectedUser._id} onClose={() => setDetailsFor(null)} />}
 
       </div>
         

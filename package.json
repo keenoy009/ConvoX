@@ -1,0 +1,12 @@
+{
+  "name": "convox",
+  "private": true,
+  "scripts": {
+    "setup": "npm ci --prefix client && npm ci --prefix server",
+    "build": "npm --prefix client run build -- --mode standalone",
+    "prestart": "npm run build",
+    "start": "npm --prefix server run local",
+    "prestart:configured": "npm run build",
+    "start:configured": "npm --prefix server start"
+  }
+}

@@ -1,24 +1,22 @@
-import React, { useContext, useState, useEffect } from 'react'
+import { useContext, useState } from 'react'
 import assets from '../assets/assets'
 import { useNavigate } from 'react-router-dom'
-import { AuthContext } from '../../context/AuthContext'
-import { ChatContext } from '../../context/ChatContext'
+import { AuthContext, ChatContext } from '../../context/contexts'
 
 const SideBar = () => {
 
   const { 
-    getUsers, 
     users, 
     selectedUser, 
     setSelectedUser,
-    unseenMessages,
-    setUnseenMessages   // ✅ FIXED
+    unseenMessages
   } = useContext(ChatContext);
 
   const { logout, onlineUsers } = useContext(AuthContext);
 
   const [input, setInput] = useState("")
   const navigate = useNavigate()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const filteredUsers = input 
     ? users?.filter((user) =>
@@ -26,9 +24,6 @@ const SideBar = () => {
       )
     : users || [];
 
-  useEffect(() => {
-    getUsers && getUsers();
-  }, [onlineUsers]);
 
   return (
     <div className={`bg-[#8185B2]/10 h-full p-5 rounded-r-xl overflow-y-scroll text-white ${selectedUser ? "max-md:hidden" : ''}`}>
@@ -36,25 +31,17 @@ const SideBar = () => {
       {/* HEADER */}
       <div className='pb-5'>
         <div className='flex justify-between items-center'>
-         <img 
-  src={assets.convonew} 
-  className="h-10 object-contain"
-/>
+          <img src={assets.convonew} alt="ConvoX" className="h-10 object-contain" />
 
-          <div className="relative py-2 group">
-            <img src={assets.menu_icon} className='max-h-5 cursor-pointer'/>
-
-            <div className='absolute top-full right-0 z-20 w-32 p-5 rounded-md bg-[#282142] border border-gray-600 hidden group-hover:block'>
-              <p onClick={() => navigate('/profile')} className="cursor-pointer text-sm">
-                Edit Profile
-              </p>
-
-              <hr className="my-2 border-gray-500"/>
-
-              <p onClick={logout} className="cursor-pointer text-sm">
-                Logout
-              </p>
-            </div>
+          <div className="relative py-2">
+            <button type="button" aria-label="Account menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+              <img src={assets.menu_icon} alt="" className="max-h-5" />
+            </button>
+            {menuOpen && <div className="absolute top-full right-0 z-20 w-32 p-4 rounded-md bg-[#282142] border border-gray-600">
+              <button onClick={() => navigate("/profile")} className="text-sm">Edit Profile</button>
+              <hr className="my-2 border-gray-500" />
+              <button onClick={logout} className="text-sm">Logout</button>
+            </div>}
           </div>
         </div>
 
@@ -71,6 +58,7 @@ const SideBar = () => {
 
       {/* USERS */}
       <div className='flex flex-col'>
+        {filteredUsers.length === 0 && <p className="px-4 py-2 text-sm text-gray-300">{input ? "No matching users." : "No other accounts yet. A new contact will appear here when they sign up."}</p>}
         {filteredUsers.map((user, index) => {
 
           const isOnline = onlineUsers?.includes(String(user._id))  // 🔥 FIX
@@ -79,7 +67,6 @@ const SideBar = () => {
             <div 
               onClick={() => {
                 setSelectedUser(user)
-                setUnseenMessages(prev => ({ ...prev, [user._id]: 0 }))
               }} 
               key={user._id || index} 
               className={`relative flex items-center gap-2 p-2 pl-4 rounded cursor-pointer ${

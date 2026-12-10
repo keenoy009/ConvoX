@@ -1,32 +1,23 @@
-import React, { useContext, useState, useEffect } from 'react'
+import { useContext, useState } from 'react'
 import assets from '../assets/assets'
-import { ChatContext } from '../../context/ChatContext'
-import { AuthContext } from '../../context/AuthContext'
+import { AuthContext, ChatContext } from '../../context/contexts'
 
-const RightSidebar = () => {
+const RightSidebar = ({ mobileOpen, onClose }) => {
 
   const { selectedUser, messages, deleteChat } = useContext(ChatContext)
   const { logout, onlineUsers } = useContext(AuthContext)
 
-  const [msgImages, setMsgImages] = useState([])
+  const msgImages = messages.filter(message => message.image).map(message => message.image)
+  const [viewImage, setViewImage] = useState(null)
   const [showConfirm, setShowConfirm] = useState(false) // ✅ added
 
-  useEffect(() => {
-    if (messages) {
-      const images = messages
-        .filter(msg => msg.image)
-        .map(msg => msg.image)
-
-      setMsgImages(images)
-    } else {
-      setMsgImages([])
-    }
-  }, [messages])
 
   if (!selectedUser) return null
 
   return (
-    <div className="bg-[#8185B2]/10 text-white w-full relative overflow-y-scroll max-md:hidden">
+    <div className={`bg-[#8185B2]/10 text-white w-full relative overflow-y-scroll ${mobileOpen
+      ? "max-md:absolute max-md:inset-0 max-md:z-20 max-md:bg-[#211e30]" : "max-md:hidden"}`}>
+      <button type="button" onClick={onClose} className="md:hidden absolute left-4 top-4 text-sm">Back to chat</button>
 
       {/* Profile */}
       <div className='pt-8 flex flex-col items-center gap-2 text-xs font-light mx-auto'>
@@ -58,7 +49,7 @@ const RightSidebar = () => {
             msgImages.map((url, index) => (
               <div
                 key={index}
-                onClick={() => window.open(url)}
+                onClick={() => setViewImage(url)}
                 className='cursor-pointer'
               >
                 <img
@@ -97,6 +88,7 @@ const RightSidebar = () => {
       </div>
 
       {/* ✅ CUSTOM CONFIRM MODAL */}
+      {viewImage && <button aria-label="Close image" onClick={() => setViewImage(null)} className="fixed inset-0 z-50 grid place-items-center bg-black/80"><img src={viewImage} alt="Shared image" className="max-h-[90vh] max-w-[90vw]" /></button>}
       {showConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-[#1f1f2e] p-6 rounded-xl text-center w-[300px]">

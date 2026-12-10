@@ -1,13 +1,15 @@
-import React, { useState, useEffect, useContext } from 'react'
+import { useState, useContext } from 'react'
 import { useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
+import { readImage } from '../lib/readImage'
 import assets from '../assets/assets'
-import { AuthContext } from '../../context/AuthContext'
+import { AuthContext } from '../../context/contexts'
 
 const ProfilePage = () => {
 
   const { authUser, updateProfile } = useContext(AuthContext)
 
-  const [selectedImg, setSelectedImg] = useState(null)
+  const [saving, setSaving] = useState(false)
   const [preview, setPreview] = useState(null)
   const navigate = useNavigate()
 
@@ -17,32 +19,19 @@ const ProfilePage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!selectedImg) {
-      await updateProfile({ fullName: name, bio });
-      navigate('/');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.readAsDataURL(selectedImg);
-    reader.onload = async () => {
-      const base64Image = reader.result;
-      await updateProfile({ profilePic: base64Image, fullName: name, bio })
-      navigate('/');
-    }
+    if (saving) return
+    setSaving(true)
+    try {
+      const saved = await updateProfile({ fullName: name, bio, ...(preview && { profilePic: preview }) })
+      if (saved) navigate('/')
+    } finally { setSaving(false) }
   }
 
-  useEffect(() => {
-    if (!selectedImg) {
-      setPreview(null)
-      return
-    }
-
-    const objectUrl = URL.createObjectURL(selectedImg)
-    setPreview(objectUrl)
-
-    return () => URL.revokeObjectURL(objectUrl)
-  }, [selectedImg])
+  async function chooseImage(event) {
+    const file = event.target.files[0]
+    if (!file) return
+    try { setPreview(await readImage(file)) } catch (error) { toast.error(error.message) }
+  }
 
   return (
     <div className='min-h-screen bg-cover bg-no-repeat flex items-center justify-center'>
@@ -60,13 +49,13 @@ const ProfilePage = () => {
               id='avatar' 
               accept='.png, .jpg, .jpeg' 
               hidden
-              onChange={(e) => setSelectedImg(e.target.files[0])}
+              onChange={chooseImage}
             />
 
             <img 
-              src={preview || assets.avatar_icon} 
+              src={preview || authUser.profilePic || assets.avatar_icon}
               alt="avatar"
-              className={`w-12 h-12 ${selectedImg ? 'rounded-full' : ''}`} 
+              className="w-12 h-12 rounded-full"
             />
 
             <p>Upload profile image</p>
@@ -92,7 +81,7 @@ const ProfilePage = () => {
           />
 
           <button 
-            type="submit" 
+            type="submit" disabled={saving}
             className="bg-gradient-to-r from-purple-400 to-violet-600 text-white p-2 rounded-full text-lg cursor-pointer">
             Save
           </button>

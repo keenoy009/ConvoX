@@ -1,54 +1,27 @@
-import React, { useContext } from 'react'
+import { useContext } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import ProfilePage from './pages/ProfilePage'
-import { Toaster } from "react-hot-toast"
-import { AuthContext } from '../context/AuthContext'
+import { Toaster } from 'react-hot-toast'
+import { AuthContext } from '../context/contexts'
+import { ChatProvider } from '../context/ChatContext'
 
-const App = () => {
-
+export default function App() {
   const { authUser, loading } = useContext(AuthContext)
-
-  // 🔥 IMPORTANT: wait until auth check finishes
-  if (loading) {
-    return (
-      <div className="text-white text-center mt-20">
-        Loading...
-      </div>
-    )
-  }
-
   return (
-   <div
-  className="bg-cover bg-center min-h-screen"
-  style={{ backgroundImage: "url('/purplee.jpg')" }}
->
+    <div className="bg-cover bg-center min-h-screen" style={{ backgroundImage: "url('/purplee.jpg')" }}>
       <Toaster />
-
-      <Routes>
-
-        {/* Home */}
-        <Route 
-          path='/' 
-          element={authUser ? <HomePage /> : <Navigate to="/login" />} 
-        />
-
-        {/* Login */}
-        <Route 
-          path='/login' 
-          element={!authUser ? <LoginPage /> : <Navigate to="/" />} 
-        />
-
-        {/* Profile */}
-        <Route 
-          path='/profile' 
-          element={authUser ? <ProfilePage /> : <Navigate to="/login" />} 
-        />
-
-      </Routes>
+      {loading ? <p className="p-8 text-center text-white">Loading...</p> : (
+        <Routes>
+          <Route path="/" element={authUser
+            ? <ChatProvider key={authUser._id}><HomePage /></ChatProvider>
+            : <Navigate replace to="/login" />} />
+          <Route path="/login" element={authUser ? <Navigate replace to="/" /> : <LoginPage />} />
+          <Route path="/profile" element={authUser ? <ProfilePage /> : <Navigate replace to="/login" />} />
+          <Route path="*" element={<Navigate replace to="/" />} />
+        </Routes>
+      )}
     </div>
   )
 }
-
-export default App
